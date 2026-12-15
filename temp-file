@@ -1,0 +1,61 @@
+
+const fieldNames = Array.from(
+  new Set(r.data.flatMap((d: any) => Object.keys(d)))
+);
+
+return new MutableDataFrame({
+  refId: target.refId,
+  name: target.name,
+  fields: fieldNames.map((name) => {
+    const val0 = r.data.find(
+      (d: any) => d[name] != null
+    )?.[name];
+
+    const date = typeof val0 === 'string'
+      ? Date.parse(val0)
+      : NaN;
+
+    const num = Number(val0);
+
+    const type =
+      typeof val0 === 'string' && !isNaN(date)
+        ? FieldType.time
+        : val0 === true || val0 === false
+        ? FieldType.boolean
+        : val0 != null && !isNaN(num)
+        ? FieldType.number
+        : FieldType.string;
+
+    let values = [];
+
+    if (type === FieldType.boolean) {
+      values = r.data.map((d: any) => {
+        const value = d[name];
+
+        return value == null
+          ? null
+          : value.toString().toLowerCase() === 'true' ? 1 : 0;
+      });
+    } else {
+      values = r.data.map((d: any) => {
+        const value = d[name];
+
+        if (value == null) {
+          return null;
+        }
+
+        return type === FieldType.time
+          ? Date.parse(value)
+          : value;
+      });
+    }
+
+    return {
+      name,
+      values,
+      type: type === FieldType.boolean
+        ? FieldType.number
+        : type,
+    };
+  }),
+});
